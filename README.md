@@ -8,4 +8,4 @@ The site is configured to deploy automatically to GitHub Pages when changes are 
 
 https://geeex10-lgtm.github.io/Global-/
 
-The first deployment runs from the **Actions** tab. GitHub Pages hosting and this `github.io` address are free; a custom domain such as `Global.com` is separate and requires paid registration if available.
+Before the first deployment, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. Then rerun the `Deploy site to GitHub Pages` workflow from the **Actions** tab. GitHub Pages hosting and this `github.io` address are free; a custom domain such as `Global.com` is separate and requires paid registration if available.
