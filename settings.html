@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <title>Settings — Global</title>
+  <style>
+    :root { --ink:#172033; --muted:#68748a; --paper:#f4f6fa; --surface:#fff; --line:#dde3ec; --blue:#1d5ed7; --navy:#111827; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.55; }
+    body.dark { --ink:#edf2fb; --muted:#adb7c8; --paper:#0c1322; --surface:#151f32; --line:#293650; }
+    body.large-text { font-size:18px; }
+    a { color:inherit; }
+    .shell { width:min(760px,calc(100% - 2rem)); margin-inline:auto; }
+    .topline { height:5px; background:linear-gradient(90deg,#155ee8 0 33%,#df3f56 33% 66%,#efb84a 66%); }
+    header { border-bottom:1px solid var(--line); background:var(--surface); }
+    .header-inner { min-height:76px; display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+    .brand { display:inline-flex; align-items:center; gap:.7rem; text-decoration:none; }
+    .brand-mark { width:38px; height:38px; display:grid; place-items:center; border-radius:12px; background:var(--navy); color:#fff; font-weight:900; }
+    .brand-name { font-size:1.2rem; font-weight:850; }
+    .back { color:var(--muted); font-weight:700; text-decoration:none; }
+    main { padding-block:2.5rem 4rem; }
+    h1 { margin:0 0 .35rem; font-size:clamp(2.2rem,8vw,3.4rem); letter-spacing:-.055em; }
+    .intro { margin:0 0 1.5rem; color:var(--muted); }
+    .settings { display:grid; gap:.8rem; }
+    .setting { display:grid; grid-template-columns:1fr auto; align-items:center; gap:1rem; padding:1.1rem 1.2rem; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
+    .setting h2 { margin:0 0 .15rem; font-size:1rem; }
+    .setting p { margin:0; color:var(--muted); font-size:.86rem; }
+    select { min-width:170px; min-height:42px; padding:.55rem .7rem; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--ink); font:inherit; }
+    .switch { position:relative; width:48px; height:28px; }
+    .switch input { position:absolute; opacity:0; }
+    .switch span { position:absolute; inset:0; border-radius:999px; background:#9aa5b7; cursor:pointer; transition:.18s; }
+    .switch span::after { content:""; position:absolute; width:20px; height:20px; left:4px; top:4px; border-radius:50%; background:#fff; transition:.18s; }
+    .switch input:checked + span { background:var(--blue); }
+    .switch input:checked + span::after { transform:translateX(20px); }
+    .switch input:focus-visible + span { outline:3px solid #a9c5ff; outline-offset:2px; }
+    .actions { display:flex; justify-content:flex-end; gap:.7rem; margin-top:1.2rem; }
+    button { min-height:44px; padding:.65rem 1rem; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--ink); font:inherit; font-weight:750; cursor:pointer; }
+    button.primary { border-color:var(--blue); background:var(--blue); color:#fff; }
+    .status { min-height:1.5rem; margin:.8rem 0 0; text-align:right; color:#17824a; font-weight:700; }
+    body.dark .status { color:#68d391; }
+    @media(max-width:520px) { .header-inner { min-height:68px; } main { padding-block:1.5rem 3rem; } .setting { grid-template-columns:1fr; } select { width:100%; } .actions { justify-content:stretch; } .actions button { flex:1; } }
+  </style>
+</head>
+<body>
+  <div class="topline"></div>
+  <header><div class="shell header-inner"><a class="brand" href="./"><span class="brand-mark">G</span><span class="brand-name">Global</span></a><a class="back" href="./">← Back to news</a></div></header>
+  <main class="shell">
+    <h1>Settings</h1>
+    <p class="intro">Personalize Global. Changes are saved on this device.</p>
+    <form id="settings-form" class="settings">
+      <section class="setting"><div><h2>Region</h2><p>Choose your preferred news region.</p></div><select id="region" name="region"><option value="Worldwide">Worldwide</option><option>Africa</option><option>Americas</option><option>Asia</option><option>Europe</option><option>Middle East</option><option>Oceania</option></select></section>
+      <section class="setting"><div><h2>Language</h2><p>Set the site language preference.</p></div><select id="language" name="language"><option value="English">English</option><option value="Spanish">Español</option><option value="French">Français</option><option value="Arabic">العربية</option></select></section>
+      <section class="setting"><div><h2>Theme</h2><p>Choose a comfortable appearance.</p></div><select id="theme" name="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></section>
+      <section class="setting"><div><h2>Text size</h2><p>Increase text throughout the site.</p></div><select id="textSize" name="textSize"><option value="standard">Standard</option><option value="large">Large</option></select></section>
+      <section class="setting"><div><h2>News alerts</h2><p>Show local preference for breaking-news alerts.</p></div><label class="switch"><input id="alerts" name="alerts" type="checkbox"><span aria-hidden="true"></span></label></section>
+      <section class="setting"><div><h2>Privacy mode</h2><p>Avoid saving personal preferences in this browser.</p></div><label class="switch"><input id="privacy" name="privacy" type="checkbox"><span aria-hidden="true"></span></label></section>
+    </form>
+    <div class="actions"><button id="reset" type="button">Reset</button><button id="save" class="primary" type="button">Save settings</button></div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+    const defaults = { region:'Worldwide', language:'English', theme:'light', textSize:'standard', alerts:false, privacy:false };
+    const fields = ['region','language','theme','textSize','alerts','privacy'];
+
+    function load() {
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem('global-settings') || '{}'); } catch (_) {}
+      const values = { ...defaults, ...saved };
+      fields.forEach(name => {
+        const el = document.getElementById(name);
+        if (el.type === 'checkbox') el.checked = values[name]; else el.value = values[name];
+      });
+      applyAppearance(values);
+    }
+
+    function applyAppearance(values) {
+      const dark = values.theme === 'dark' || (values.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.body.classList.toggle('dark', dark);
+      document.body.classList.toggle('large-text', values.textSize === 'large');
+      document.documentElement.lang = values.language === 'Spanish' ? 'es' : values.language === 'French' ? 'fr' : values.language === 'Arabic' ? 'ar' : 'en';
+    }
+
+    function collect() {
+      const values = {};
+      fields.forEach(name => { const el = document.getElementById(name); values[name] = el.type === 'checkbox' ? el.checked : el.value; });
+      return values;
+    }
+
+    document.getElementById('save').addEventListener('click', () => {
+      const values = collect();
+      if (values.privacy) {
+        localStorage.removeItem('global-settings');
+        document.getElementById('status').textContent = 'Privacy mode enabled; preferences were not saved.';
+      } else {
+        localStorage.setItem('global-settings', JSON.stringify(values));
+        document.getElementById('status').textContent = 'Settings saved.';
+      }
+      applyAppearance(values);
+    });
+
+    document.getElementById('reset').addEventListener('click', () => {
+      localStorage.removeItem('global-settings');
+      fields.forEach(name => { const el = document.getElementById(name); if (el.type === 'checkbox') el.checked = defaults[name]; else el.value = defaults[name]; });
+      applyAppearance(defaults);
+      document.getElementById('status').textContent = 'Settings reset.';
+    });
+
+    ['region','language','theme','textSize','alerts','privacy'].forEach(name => document.getElementById(name).addEventListener('change', () => applyAppearance(collect())));
+    load();
+  </script>
+</body>
+</html>
