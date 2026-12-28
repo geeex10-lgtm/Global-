@@ -1,11 +1,9 @@
 # Global
 
-Global is an international news website starter. The homepage is a static site in `index.html`.
+Global is a worldwide news homepage with regional coverage areas, topic filtering, and a responsive layout for phones, tablets, and desktop browsers.
 
-## Free hosting
-
-The site is configured to deploy automatically to GitHub Pages when changes are pushed to `main`:
+## Live site
 
 https://geeex10-lgtm.github.io/Global-/
 
-Before the first deployment, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. Then rerun the `Deploy site to GitHub Pages` workflow from the **Actions** tab. GitHub Pages hosting and this `github.io` address are free; a custom domain such as `Global.com` is separate and requires paid registration if available.
+The site is deployed automatically with GitHub Pages from the `main` branch. It includes a web app manifest and offline page caching where supported by the browser.
