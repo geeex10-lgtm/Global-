@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Review uploads — Global</title>
+  <style>
+    :root { --ink:#172033; --muted:#68748a; --paper:#f4f6fa; --surface:#fff; --line:#dde3ec; --blue:#1d5ed7; --navy:#111827; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.55; }
+    a { color:inherit; }
+    .shell { width:min(900px,calc(100% - 2rem)); margin-inline:auto; }
+    .topline { height:5px; background:linear-gradient(90deg,#155ee8 0 33%,#df3f56 33% 66%,#efb84a 66%); }
+    header { border-bottom:1px solid var(--line); background:var(--surface); }
+    .header-inner { min-height:72px; display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+    .brand { display:inline-flex; align-items:center; gap:.7rem; text-decoration:none; font-weight:850; }
+    .brand-mark { width:38px; height:38px; display:grid; place-items:center; border-radius:12px; background:var(--navy); color:#fff; }
+    .back { color:var(--muted); font-weight:700; }
+    main { padding-block:2.5rem 4rem; }
+    h1 { margin:0 0 .4rem; font-size:clamp(2rem,7vw,3rem); letter-spacing:-.05em; }
+    .intro { color:var(--muted); }
+    .panel, .submission { margin-top:1rem; padding:1.2rem; border:1px solid var(--line); border-radius:16px; background:var(--surface); }
+    label { display:block; margin:.8rem 0 .3rem; font-weight:750; }
+    input { width:100%; min-height:44px; padding:.65rem .75rem; border:1px solid #b9c4d4; border-radius:9px; font:inherit; }
+    button { min-height:42px; padding:.6rem .9rem; border:0; border-radius:9px; background:var(--blue); color:#fff; font:inherit; font-weight:750; cursor:pointer; }
+    button.secondary { background:#e8edf5; color:var(--ink); }
+    button:disabled { opacity:.6; cursor:wait; }
+    .form-actions, .review-actions { display:flex; flex-wrap:wrap; gap:.65rem; margin-top:1rem; }
+    .submission h2 { margin:.3rem 0; font-size:1.15rem; }
+    .meta, .description { color:var(--muted); }
+    .preview { display:block; width:min(100%,560px); max-height:340px; margin-top:.8rem; background:#111827; }
+    .status { min-height:1.5rem; color:var(--muted); }
+    .status.error { color:#b42318; }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+  <div class="topline" aria-hidden="true"></div>
+  <header><div class="shell header-inner"><a class="brand" href="./"><span class="brand-mark">G</span>Global</a><a class="back" href="uploads.html">Community uploads</a></div></header>
+  <main class="shell">
+    <h1>Review submissions</h1>
+    <p class="intro">Sign in with the Supabase account that has reviewer access. Approving a submission makes it public.</p>
+    <form id="login" class="panel">
+      <label for="email">Reviewer email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <div class="form-actions"><button type="submit">Sign in</button></div>
+    </form>
+    <section id="queue" class="hidden" aria-label="Pending submissions">
+      <div class="form-actions"><button id="refresh" type="button" class="secondary">Refresh queue</button><button id="signout" type="button" class="secondary">Sign out</button></div>
+      <div id="items"></div>
+    </section>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </main>
+  <script src="supabase-config.js"></script>
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    const config = window.GLOBAL_SUPABASE_CONFIG || {};
+    const configured = config.url && config.anonKey && config.anonKey !== 'YOUR_SUPABASE_ANON_KEY';
+    const login = document.getElementById('login');
+    const queue = document.getElementById('queue');
+    const status = document.getElementById('status');
+    const items = document.getElementById('items');
+    const client = configured ? createClient(config.url, config.anonKey) : null;
+
+    function setStatus(message, isError = false) {
+      status.textContent = message;
+      status.classList.toggle('error', isError);
+    }
+
+    function addText(parent, tag, className, value) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      element.textContent = value;
+      parent.append(element);
+      return element;
+    }
+
+    async function loadQueue() {
+      setStatus('Loading pending submissions…');
+      const { data, error } = await client.from('global_uploads')
+        .select('id,title,description,kind,original_filename,storage_path,mime_type,size_bytes,created_at')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: true });
+      if (error) {
+        setStatus(`Couldn't load the review queue: ${error.message}`, true);
+        return;
+      }
+      items.replaceChildren();
+      if (!data.length) {
+        setStatus('The review queue is empty.');
+        return;
+      }
+      try {
+        const cards = await Promise.all(data.map(async item => {
+          const card = document.createElement('article');
+          card.className = 'submission';
+          addText(card, 'span', 'meta', `${item.kind === 'video' ? 'Video' : 'Game ZIP'} · ${(item.size_bytes / 1024 / 1024).toFixed(1)} MB · ${new Date(item.created_at).toLocaleString()}`);
+          addText(card, 'h2', '', item.title);
+          addText(card, 'p', 'meta', item.original_filename);
+          if (item.description) addText(card, 'p', 'description', item.description);
+          const { data: file, error: fileError } = await client.storage
+            .from('global-submissions')
+            .createSignedUrl(item.storage_path, 900);
+          if (fileError) throw fileError;
+          if (item.kind === 'video') {
+            const video = document.createElement('video');
+            video.className = 'preview';
+            video.controls = true;
+            video.preload = 'metadata';
+            video.src = file.signedUrl;
+            card.append(video);
+          } else {
+            const link = document.createElement('a');
+            link.href = file.signedUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = 'Download game ZIP to inspect';
+            card.append(link);
+          }
+          const actions = document.createElement('div');
+          actions.className = 'review-actions';
+          for (const [label, nextStatus, secondary] of [['Approve', 'approved', false], ['Reject', 'rejected', true]]) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = label;
+            if (secondary) button.className = 'secondary';
+            button.addEventListener('click', async () => {
+              button.disabled = true;
+              const { error: updateError } = await client.from('global_uploads')
+                .update({ status: nextStatus })
+                .eq('id', item.id)
+                .eq('status', 'pending');
+              if (updateError) {
+                button.disabled = false;
+                setStatus(`Couldn't ${label.toLowerCase()} this submission: ${updateError.message}`, true);
+                return;
+              }
+              card.remove();
+              const queueEmpty = !items.children.length;
+              if (nextStatus === 'rejected') {
+                const { error: deleteError } = await client.storage
+                  .from('global-submissions')
+                  .remove([item.storage_path]);
+                setStatus(deleteError
+                  ? `Rejected "${item.title}", but file cleanup failed: ${deleteError.message}`
+                  : `Rejected and removed "${item.title}".${queueEmpty ? ' The review queue is empty.' : ''}`, Boolean(deleteError));
+              } else {
+                setStatus(`Approved "${item.title}".${queueEmpty ? ' The review queue is empty.' : ''}`);
+              }
+            });
+            actions.append(button);
+          }
+          card.append(actions);
+          return card;
+        }));
+        items.replaceChildren(...cards);
+        setStatus(`${data.length} submission${data.length === 1 ? '' : 's'} awaiting review.`);
+      } catch (error) {
+        setStatus(`Couldn't prepare a submission for review: ${error.message || 'Unknown error.'}`, true);
+      }
+    }
+
+    login.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!configured) {
+        setStatus('Uploads are not configured yet.', true);
+        return;
+      }
+      const { error } = await client.auth.signInWithPassword({
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value
+      });
+      if (error) {
+        setStatus(`Sign-in failed: ${error.message}`, true);
+        return;
+      }
+      const { data: isAdmin, error: accessError } = await client.rpc('is_global_upload_admin');
+      if (accessError || !isAdmin) {
+        const { error: signOutError } = await client.auth.signOut();
+        const reason = accessError?.message || 'This account does not have reviewer access.';
+        setStatus(signOutError ? `${reason} Sign-out failed: ${signOutError.message}` : reason, true);
+        return;
+      }
+      login.classList.add('hidden');
+      queue.classList.remove('hidden');
+      await loadQueue();
+    });
+
+    document.getElementById('refresh').addEventListener('click', loadQueue);
+    document.getElementById('signout').addEventListener('click', async () => {
+      const { error } = await client.auth.signOut();
+      if (error) {
+        setStatus(`Sign-out failed: ${error.message}`, true);
+        return;
+      }
+      queue.classList.add('hidden');
+      login.classList.remove('hidden');
+      items.replaceChildren();
+      setStatus('Signed out.');
+    });
+
+    if (!configured) setStatus('Uploads are not configured yet.', true);
+  </script>
+</body>
+</html>

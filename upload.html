@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Upload — Global</title>
+  <style>
+    :root { --ink:#172033; --muted:#68748a; --paper:#f4f6fa; --surface:#fff; --line:#dde3ec; --blue:#1d5ed7; --navy:#111827; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.55; }
+    a { color:inherit; }
+    .shell { width:min(760px,calc(100% - 2rem)); margin-inline:auto; }
+    .topline { height:5px; background:linear-gradient(90deg,#155ee8 0 33%,#df3f56 33% 66%,#efb84a 66%); }
+    header { border-bottom:1px solid var(--line); background:var(--surface); }
+    .header-inner { min-height:72px; display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+    .brand { display:inline-flex; align-items:center; gap:.7rem; text-decoration:none; font-weight:850; }
+    .brand-mark { width:38px; height:38px; display:grid; place-items:center; border-radius:12px; background:var(--navy); color:#fff; }
+    .back { color:var(--muted); font-weight:700; text-decoration:none; }
+    main { padding-block:2.5rem 4rem; }
+    h1 { margin:0 0 .4rem; font-size:clamp(2rem,7vw,3rem); letter-spacing:-.05em; }
+    .intro, .hint { color:var(--muted); }
+    .card { margin-top:1.5rem; padding:clamp(1rem,4vw,1.7rem); border:1px solid var(--line); border-radius:18px; background:var(--surface); }
+    label { display:block; margin:.9rem 0 .35rem; font-weight:750; }
+    input, select, textarea { width:100%; min-height:46px; padding:.7rem .8rem; border:1px solid #b9c4d4; border-radius:9px; background:var(--surface); color:var(--ink); font:inherit; }
+    textarea { min-height:110px; resize:vertical; }
+    input[type=file] { padding:.55rem; }
+    .hint { margin:.35rem 0 0; font-size:.86rem; }
+    .check { display:flex; align-items:flex-start; gap:.65rem; margin-top:1rem; }
+    .check input { width:1.15rem; min-height:1.15rem; margin:.2rem 0 0; }
+    .check label { margin:0; font-size:.9rem; font-weight:500; }
+    button { width:100%; min-height:48px; margin-top:1.2rem; border:0; border-radius:10px; background:var(--blue); color:white; font:inherit; font-weight:800; cursor:pointer; }
+    button:disabled { opacity:.6; cursor:wait; }
+    .status { min-height:1.5rem; margin:.9rem 0 0; font-weight:700; }
+    .status.error { color:#b42318; }
+    .status.success { color:#167647; }
+    .setup { padding:1rem; border-radius:10px; background:#fff4d6; color:#5f4700; }
+  </style>
+</head>
+<body>
+  <div class="topline" aria-hidden="true"></div>
+  <header><div class="shell header-inner"><a class="brand" href="./"><span class="brand-mark">G</span>Global</a><a class="back" href="uploads.html">Browse uploads</a></div></header>
+  <main class="shell">
+    <h1>Share a video or game</h1>
+    <p class="intro">Send your work to the Global community. Submissions are reviewed before they appear publicly.</p>
+    <p id="setup-message" class="setup" hidden>Uploads aren't configured yet. The site owner needs to connect the Supabase project first.</p>
+    <form id="upload-form" class="card">
+      <label for="title">Title</label>
+      <input id="title" name="title" maxlength="100" required autocomplete="off">
+      <label for="kind">What are you sharing?</label>
+      <select id="kind" name="kind" required>
+        <option value="video">Video</option>
+        <option value="game">Game (ZIP file)</option>
+      </select>
+      <label for="file">File</label>
+      <input id="file" name="file" type="file" accept="video/mp4,video/webm,.zip" required>
+      <p id="file-hint" class="hint">MP4 or WebM video · maximum 50 MB</p>
+      <label for="description">Description (optional)</label>
+      <textarea id="description" name="description" maxlength="500"></textarea>
+      <div class="check">
+        <input id="rights" name="rights" type="checkbox" required>
+        <label for="rights">I have the right to share this file, and it doesn't contain harmful or illegal content.</label>
+      </div>
+      <button id="submit" type="submit">Submit for review</button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+  <script src="supabase-config.js"></script>
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    const config = window.GLOBAL_SUPABASE_CONFIG || {};
+    const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.url || '') &&
+      config.anonKey && config.anonKey !== 'YOUR_SUPABASE_ANON_KEY';
+    const form = document.getElementById('upload-form');
+    const fileInput = document.getElementById('file');
+    const kindInput = document.getElementById('kind');
+    const status = document.getElementById('status');
+    const submit = document.getElementById('submit');
+
+    if (!configured) {
+      document.getElementById('setup-message').hidden = false;
+      submit.disabled = true;
+    }
+
+    function updateFileOptions() {
+      const isGame = kindInput.value === 'game';
+      fileInput.accept = isGame ? '.zip,application/zip' : 'video/mp4,video/webm';
+      document.getElementById('file-hint').textContent = isGame
+        ? 'ZIP archive of your game · maximum 50 MB'
+        : 'MP4 or WebM video · maximum 50 MB';
+      fileInput.value = '';
+    }
+    kindInput.addEventListener('change', updateFileOptions);
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      status.className = 'status';
+      status.textContent = '';
+      const file = fileInput.files[0];
+      const kind = kindInput.value;
+      const extension = file?.name.split('.').pop().toLowerCase();
+      const mimeType = kind === 'game'
+        ? (extension === 'zip' ? 'application/zip' : '')
+        : (extension === 'mp4' ? 'video/mp4' : extension === 'webm' ? 'video/webm' : '');
+
+      if (!file || !mimeType || file.size === 0 || file.size > 50 * 1024 * 1024) {
+        status.classList.add('error');
+        status.textContent = 'Choose a supported file no larger than 50 MB.';
+        return;
+      }
+
+      submit.disabled = true;
+      submit.textContent = 'Uploading…';
+      let fileUploaded = false;
+      try {
+        const client = createClient(config.url, config.anonKey);
+        const id = crypto.randomUUID();
+        const storagePath = `pending/${id}.${extension}`;
+        const { error: uploadError } = await client.storage
+          .from('global-submissions')
+          .upload(storagePath, file, { contentType: mimeType, upsert: false });
+        if (uploadError) throw uploadError;
+        fileUploaded = true;
+
+        const { error: recordError } = await client.from('global_uploads').insert({
+          title: document.getElementById('title').value.trim(),
+          description: document.getElementById('description').value.trim() || null,
+          kind,
+          original_filename: file.name,
+          storage_path: storagePath,
+          mime_type: mimeType,
+          size_bytes: file.size
+        });
+        if (recordError) throw recordError;
+
+        form.reset();
+        updateFileOptions();
+        status.classList.add('success');
+        status.textContent = 'Thanks! Your submission is awaiting review.';
+      } catch (error) {
+        status.classList.add('error');
+        status.textContent = fileUploaded
+          ? `The file uploaded, but its submission couldn't be saved: ${error.message || 'Please contact the site owner.'}`
+          : `Upload failed: ${error.message || 'Please try again later.'}`;
+      } finally {
+        submit.disabled = !configured;
+        submit.textContent = 'Submit for review';
+      }
+    });
+  </script>
+</body>
+</html>

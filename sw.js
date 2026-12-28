@@ -1,5 +1,5 @@
-const CACHE = 'global-worldwide-v1';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './settings.html'];
+const CACHE = 'global-worldwide-v2';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './settings.html', './upload.html', './uploads.html', './supabase-config.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
